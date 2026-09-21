@@ -4,8 +4,8 @@ GREEN='\033[0;32m'
 NC='\033[0m'
 DIR=/root/session-claw-bridge
 API=https://opencode.ai/zen/go/v1/models
-FALLBACK=(deepseek-v4-flash kimi-k3 glm-5.3 glm-5.3-flash deepseek-v4-pro grok-4.5 qwen3.8-max mimo-v2.5 minimax-m3 hy4-preview)
-DEFAULT_MODEL=opencode-go/deepseek-v4-flash
+FALLBACK=(deepseek-v4.1-flash deepseek-v4-flash kimi-k3 glm-5.3 glm-5.3-flash deepseek-v4-pro grok-4.5 qwen3.8-max mimo-v2.5 minimax-m3 hy4-preview)
+DEFAULT_MODEL=opencode-go/deepseek-v4.1-flash
 
 echo ""
 echo "  Session AI Agent"
@@ -293,7 +293,7 @@ providers:
 EOF
 
   local bare model out
-  model=${MODEL:-opencode-go/deepseek-v4-flash}
+  model=${MODEL:-opencode-go/deepseek-v4.1-flash}
   bare=${model#opencode-go/}
   echo "  Testing one-shot reply (model: $model)..."
   out=$(timeout 90 hermes -z "Reply with exactly: OK" --provider ocgo --model "$bare" 2>&1 | head -c 300)
@@ -409,9 +409,20 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 
 echo "==> Downloading bridge..."
 cd /root
-curl -sL https://sessionaiagent.com/session-claw-bridge-v2.tar.gz | tar xz || { echo "Download failed."; exit 1; }
+BRIDGE_OK=""
+for attempt in 1 2 3; do
+  if curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 15 --max-time 180 -o /tmp/saa-bridge.tar.gz https://sessionaiagent.com/session-claw-bridge-v2.tar.gz \
+     && tar tzf /tmp/saa-bridge.tar.gz >/dev/null 2>&1; then
+    if tar xzf /tmp/saa-bridge.tar.gz -C /root; then BRIDGE_OK=1; break; fi
+  fi
+  echo "  Download attempt $attempt failed - retrying..."
+  rm -f /tmp/saa-bridge.tar.gz
+  sleep 2
+done
+rm -f /tmp/saa-bridge.tar.gz
+[[ -n "$BRIDGE_OK" ]] || { echo "Download failed."; exit 1; }
 cd "$DIR" || { echo "Bridge directory missing."; exit 1; }
-bun install --quiet >/dev/null 2>&1 || true
+timeout 300 bun install --quiet >/dev/null 2>&1 || true
 
 echo ""; echo "==> Configuration"; echo ""
 
