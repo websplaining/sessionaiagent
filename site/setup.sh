@@ -395,11 +395,11 @@ apt-get update -qq
 apt-get install -y -qq unzip curl gnupg
 which unzip >/dev/null 2>&1 || apt-get install -y unzip
 
-echo "==> Installing Node.js 22..."
+echo "==> Installing Node.js 24..."
 for f in /var/lib/apt/lists/lock /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock; do
   while fuser "$f" >/dev/null 2>&1; do sleep 2; done
 done
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
 apt-get install -y -qq nodejs
 
 echo "==> Installing Bun..."
