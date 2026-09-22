@@ -127,6 +127,13 @@
     }
     .note code { background:var(--btn-bg); padding:.1rem .3rem; border-radius:3px; font-size:.8rem; }
 
+    .android-card { display:flex; align-items:center; gap:.9rem; flex-wrap:wrap; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:.8rem 1rem; margin:1rem 0 .4rem; }
+    .android-icon { width:38px; height:38px; flex-shrink:0; }
+    .android-text { flex:1; min-width:200px; font-size:.82rem; line-height:1.5; }
+    .btn-android { display:inline-block; background:var(--accent); color:#00210f; font-weight:700; font-size:.8rem; padding:.5rem .9rem; border-radius:4px; text-decoration:none; white-space:nowrap; transition:filter .2s; }
+    .btn-android:hover { filter:brightness(1.1); text-decoration:none; }
+    @media (max-width:560px) { .android-card { flex-direction:column; align-items:flex-start; } .btn-android { width:100%; text-align:center; } }
+
     footer {
       text-align:center; padding:1.5rem 0; margin-top:2rem;
       border-top:1px solid var(--border);
@@ -213,6 +220,15 @@
   <span data-i18n="note_rerun2">Re-run the script anytime to</span> <strong data-i18n="change_model">change model</strong>, <strong data-i18n="switch_engine">switch engine</strong>, <strong data-i18n="view_session_id">view your agent's Session ID if you've forgotten it</strong>, <span data-i18n="or">or</span> <strong data-i18n="uninstall">uninstall</strong>.
 </div>
 
+<div class="android-card">
+  <img src="/android-logo.svg" alt="" class="android-icon">
+  <div class="android-text">
+    <strong data-i18n="android_title">Android app</strong><br>
+    <span data-i18n="android_desc">Prefer your phone? Set up the same agent from the Android app — no terminal (Android 8+).</span>
+  </div>
+  <a class="btn-android" href="https://github.com/websplaining/session-ai-agent-android/releases" target="_blank" rel="noopener" data-i18n="android_btn">Download APK</a>
+</div>
+
 <h2 id="video" data-i18n="h_video">Video</h2>
 <div class="video-wrap">
   <iframe src="https://www.youtube-nocookie.com/embed/b5cZj3l43N4" title="How To Run Session Messenger AI Agent Using OpenClaw or Hermes Agent with OpenCode Go Subscription" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
@@ -258,7 +274,7 @@ MODEL=opencode-go/deepseek-v4.1-flash</pre></div>
 const I18N = {
   en: {
     brand:'Session AI Agent', nav_setup:'Setup', nav_go:'Go', nav_engines:'Engines',
-    h_setup:'Setup', h_go:'OpenCode Go', h_engines:'Agent Engines', h_video:'Video', h_after:'After Setup',
+    h_setup:'Setup', h_go:'OpenCode Go', h_engines:'Agent Engines', h_video:'Video', android_title:'Android app', android_desc:'Prefer your phone? Set up the same agent from the Android app — no terminal (Android 8+).', android_btn:'Download APK', h_after:'After Setup',
     p_setup:'Requires a VPS (Ubuntu 24.04+, 1 GB RAM, IPv6 optional). We recommend <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - $4/month with a free 30-day trial ($100 credits). You\'ll need a separate Session account for your AI agent, plus your own Session ID.',
     note_tested:'Tested on Ubuntu. Debian may work but is untested.',
     p_oneliner:'One command as root - installs everything and runs 24/7:',
@@ -276,7 +292,7 @@ const I18N = {
   },
   ru: {
     brand:'Session AI Agent', nav_setup:'Установка', nav_go:'Go', nav_engines:'Движки',
-    h_setup:'Установка', h_go:'OpenCode Go', h_engines:'AI Движки', h_video:'Видео', h_after:'После установки',
+    h_setup:'Установка', h_go:'OpenCode Go', h_engines:'AI Движки', h_video:'Видео', android_title:'Android-приложение', android_desc:'Предпочитаете телефон? Настройте того же агента через Android-приложение — без терминала (Android 8+).', android_btn:'Скачать APK', h_after:'После установки',
     p_setup:'Требуется VPS (Ubuntu 24.04+, 1 GB RAM, IPv6 опц.). Рекомендуем <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - $4/мес с бесплатным 30-дневным пробным периодом ($100 кредитов). Нужен отдельный аккаунт Session для агента и ваш Session ID.',
     note_tested:'Протестировано на Ubuntu. Debian может работать, но не тестировался.',
     p_oneliner:'Одна команда от root - устанавливает всё и работает 24/7:',
@@ -293,7 +309,7 @@ const I18N = {
   },
   es: {
     brand:'Session AI Agent', nav_setup:'Instalar', nav_go:'Go', nav_engines:'Motores',
-    h_setup:'Instalación', h_go:'OpenCode Go', h_engines:'Motores IA', h_video:'Video', h_after:'Después',
+    h_setup:'Instalación', h_go:'OpenCode Go', h_engines:'Motores IA', h_video:'Video', android_title:'App de Android', android_desc:'¿Prefieres tu teléfono? Configura el mismo agente desde la app de Android — sin terminal (Android 8+).', android_btn:'Descargar APK', h_after:'Después',
     p_setup:'Requiere VPS (Ubuntu 24.04+, 1 GB RAM, IPv6 opc.). Recomendamos <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - $4/mes con prueba gratis de 30 días ($100 créditos). Necesitas una cuenta Session aparte para tu agente IA y tu Session ID.',
     note_tested:'Probado en Ubuntu. Debian puede funcionar pero no está probado.',
     p_oneliner:'Un comando como root - instala todo y funciona 24/7:',
@@ -310,7 +326,7 @@ const I18N = {
   },
   ar: {
     brand:'Session AI Agent', nav_setup:'تثبيت', nav_go:'Go', nav_engines:'محركات',
-    h_setup:'التثبيت', h_go:'OpenCode Go', h_engines:'محركات الذكاء', h_video:'الفيديو', h_after:'بعد التثبيت',
+    h_setup:'التثبيت', h_go:'OpenCode Go', h_engines:'محركات الذكاء', h_video:'الفيديو', android_title:'تطبيق Android', android_desc:'تفضل هاتفك؟ ثبّت نفس الوكيل من تطبيق Android — بدون طرفية (Android 8+).', android_btn:'تحميل APK', h_after:'بعد التثبيت',
     p_setup:'يتطلب VPS (Ubuntu 24.04+، 1GB RAM، IPv6 اختياري). نوصي بـ <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - 4$/شهر مع تجربة مجانية 30 يوم (100$ رصيد). تحتاج حساب Session منفصل للوكيل و Session ID الخاص بك.',
     note_tested:'تم الاختبار على Ubuntu. قد يعمل Debian لكن لم يتم اختباره.',
     p_oneliner:'أمر واحد كـ root - يثبت كل شيء ويعمل 24/7:',
@@ -327,7 +343,7 @@ const I18N = {
   },
   zh: {
     brand:'Session AI 代理', nav_setup:'安装', nav_go:'Go', nav_engines:'引擎',
-    h_setup:'安装', h_go:'OpenCode Go', h_engines:'AI 引擎', h_video:'视频', h_after:'安装后',
+    h_setup:'安装', h_go:'OpenCode Go', h_engines:'AI 引擎', h_video:'视频', android_title:'Android 应用', android_desc:'更喜欢用手机？通过 Android 应用设置相同的代理 — 无需终端（Android 8+）。', android_btn:'下载 APK', h_after:'安装后',
     p_setup:'需要 VPS（Ubuntu 24.04+，1GB RAM，IPv6 可选）。推荐 <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - $4/月，30天免费试用（$100额度）。需要单独的 Session 账户用于 AI 代理及你的 Session ID。',
     note_tested:'已在 Ubuntu 测试。Debian 可能可用但未经测试。',
     p_oneliner:'一条命令以 root 运行 - 安装所有并 24/7 运行：',
@@ -344,7 +360,7 @@ const I18N = {
   },
   ja: {
     brand:'Session AI エージェント', nav_setup:'セットアップ', nav_go:'Go', nav_engines:'エンジン',
-    h_setup:'セットアップ', h_go:'OpenCode Go', h_engines:'AI エンジン', h_video:'ビデオ', h_after:'セットアップ後',
+    h_setup:'セットアップ', h_go:'OpenCode Go', h_engines:'AI エンジン', h_video:'ビデオ', android_title:'Android アプリ', android_desc:'スマホで設定したい方へ — Androidアプリから同じエージェントをセットアップ（ターミナル不要・Android 8+）。', android_btn:'APKをダウンロード', h_after:'セットアップ後',
     p_setup:'VPSが必要（Ubuntu 24.04+、1GB RAM、IPv6 オプション）。<a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - $4/月、30日間無料トライアル（$100クレジット）。AIエージェント用のSessionアカウントとあなたのSession IDが必要です。',
     note_tested:'Ubuntuでテスト済み。Debianは動作する可能性がありますが未テストです。',
     p_oneliner:'rootで1つのコマンド - すべてインストールして24/7稼働：',
@@ -361,7 +377,7 @@ const I18N = {
   },
   hi: {
     brand:'Session AI Agent', nav_setup:'सेटअप', nav_go:'Go', nav_engines:'इंजन',
-    h_setup:'सेटअप', h_go:'OpenCode Go', h_engines:'AI इंजन', h_video:'वीडियो', h_after:'सेटअप के बाद',
+    h_setup:'सेटअप', h_go:'OpenCode Go', h_engines:'AI इंजन', h_video:'वीडियो', android_title:'Android ऐप', android_desc:'फ़ोन पसंद है? Android ऐप से वही एजेंट सेट करें — टर्मिनल की ज़रूरत नहीं (Android 8+)।', android_btn:'APK डाउनलोड करें', h_after:'सेटअप के बाद',
     p_setup:'VPS आवश्यक (Ubuntu 24.04+, 1GB RAM, IPv6 वैकल्पिक)। <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - $4/माह, 30 दिन का मुफ्त ट्रायल ($100 क्रेडिट)। AI एजेंट के लिए अलग Session अकाउंट और आपका Session ID चाहिए।',
     note_tested:'Ubuntu पर परीक्षण किया गया। Debian काम कर सकता है लेकिन परीक्षण नहीं किया गया।',
     p_oneliner:'root के रूप में एक कमांड - सब कुछ इंस्टॉल करता है और 24/7 चलता है:',
@@ -378,7 +394,7 @@ const I18N = {
   },
   pt: {
     brand:'Session AI Agent', nav_setup:'Instalar', nav_go:'Go', nav_engines:'Motores',
-    h_setup:'Instalação', h_go:'OpenCode Go', h_engines:'Motores IA', h_video:'Vídeo', h_after:'Após Instalar',
+    h_setup:'Instalação', h_go:'OpenCode Go', h_engines:'Motores IA', h_video:'Vídeo', android_title:'App Android', android_desc:'Prefere o celular? Configure o mesmo agente pelo app Android — sem terminal (Android 8+).', android_btn:'Baixar APK', h_after:'Após Instalar',
     p_setup:'Requer VPS (Ubuntu 24.04+, 1GB RAM, IPv6 opc.). Recomendamos <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - $4/mês com teste grátis de 30 dias ($100 créditos). Precisa de uma conta Session separada para seu agente IA e seu Session ID.',
     note_tested:'Testado no Ubuntu. Debian pode funcionar mas não foi testado.',
     p_oneliner:'Um comando como root - instala tudo e funciona 24/7:',
@@ -395,7 +411,7 @@ const I18N = {
   },
   fr: {
     brand:'Session AI Agent', nav_setup:'Installer', nav_go:'Go', nav_engines:'Moteurs',
-    h_setup:'Installation', h_go:'OpenCode Go', h_engines:'Moteurs IA', h_video:'Vidéo', h_after:'Après installation',
+    h_setup:'Installation', h_go:'OpenCode Go', h_engines:'Moteurs IA', h_video:'Vidéo', android_title:'App Android', android_desc:"Vous préférez votre téléphone ? Installez le même agent depuis l'app Android — sans terminal (Android 8+).", android_btn:"Télécharger l'APK", h_after:'Après installation',
     p_setup:'Nécessite un VPS (Ubuntu 24.04+, 1 Go RAM, IPv6 opt.). Nous recommandons <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - 4$/mois avec essai gratuit de 30 jours (100$ crédits). Compte Session séparé requis pour votre agent IA et votre Session ID.',
     note_tested:'Testé sur Ubuntu. Debian peut fonctionner mais n\'a pas été testé.',
     p_oneliner:'Une commande en root - installe tout et fonctionne 24/7 :',
@@ -412,7 +428,7 @@ const I18N = {
   },
   nl: {
     brand:'Session AI Agent', nav_setup:'Installatie', nav_go:'Go', nav_engines:'Engines',
-    h_setup:'Installatie', h_go:'OpenCode Go', h_engines:'AI Engines', h_video:'Video', h_after:'Na installatie',
+    h_setup:'Installatie', h_go:'OpenCode Go', h_engines:'AI Engines', h_video:'Video', android_title:'Android-app', android_desc:'Liever je telefoon? Stel dezelfde agent in via de Android-app — geen terminal (Android 8+).', android_btn:'APK downloaden', h_after:'Na installatie',
     p_setup:'Vereist VPS (Ubuntu 24.04+, 1GB RAM, IPv6 opt.). Wij raden <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> aan - $4/maand met gratis 30 dagen proef ($100 tegoed). Je hebt een apart Session-account nodig voor je AI-agent en je eigen Session ID.',
     note_tested:'Getest op Ubuntu. Debian werkt mogelijk maar is niet getest.',
     p_oneliner:'Eén commando als root - installeert alles en draait 24/7:',
@@ -429,7 +445,7 @@ const I18N = {
   },
   ko: {
     brand:'Session AI 에이전트', nav_setup:'설치', nav_go:'Go', nav_engines:'엔진',
-    h_setup:'설치', h_go:'OpenCode Go', h_engines:'AI 엔진', h_video:'비디오', h_after:'설치 후',
+    h_setup:'설치', h_go:'OpenCode Go', h_engines:'AI 엔진', h_video:'비디오', android_title:'Android 앱', android_desc:'휴대폰을 선호하시나요? Android 앱에서 동일한 에이전트를 설정하세요 — 터미널 불필요 (Android 8+).', android_btn:'APK 다운로드', h_after:'설치 후',
     p_setup:'VPS 필요 (Ubuntu 24.04+, 1GB RAM, IPv6 선택). <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - 월 $4, 30일 무료 체험 ($100 크레딧). AI 에이전트용 별도 Session 계정과 본인 Session ID가 필요합니다.',
     note_tested:'Ubuntu에서 테스트됨. Debian은 작동 가능하나 테스트되지 않음.',
     p_oneliner:'root로 한 줄 명령 - 모두 설치하고 24/7 실행:',
@@ -446,7 +462,7 @@ const I18N = {
   },
   fa: {
     brand:'Session AI Agent', nav_setup:'نصب', nav_go:'Go', nav_engines:'موتورها',
-    h_setup:'نصب', h_go:'OpenCode Go', h_engines:'موتورهای هوش مصنوعی', h_video:'ویدیو', h_after:'پس از نصب',
+    h_setup:'نصب', h_go:'OpenCode Go', h_engines:'موتورهای هوش مصنوعی', h_video:'ویدیو', android_title:'اپلیکیشن Android', android_desc:'تلفن را ترجیح می‌دهید؟ همان عامل را از اپلیکیشن Android راه‌اندازی کنید — بدون ترمینال (Android 8+).', android_btn:'دانلود APK', h_after:'پس از نصب',
     p_setup:'نیاز به VPS (اوبونتو 24.04+، ۱GB RAM، IPv6 اختیاری). <a href="https://kamatera.sjv.io/c/1245219/3024352/36439"><img src="/kamatera.png" alt="" class="inline-logo"> Kamatera</a> - ۴$/ماه با ۳۰ روز آزمایشی رایگان (۱۰۰$ اعتبار). نیاز به حساب Session جداگانه برای عامل و Session ID شما.',
     note_tested:'روی اوبونتو تست شده. Debian ممکن است کار کند اما تست نشده است.',
     p_oneliner:'یک دستور به عنوان root - همه چیز را نصب می‌کند و ۲۴/۷ اجرا می‌شود:',
