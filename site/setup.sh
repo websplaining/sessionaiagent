@@ -86,9 +86,9 @@ verify_models() {
   [[ -z "$key" ]] && return 0
   local CHAT="${API%/models}/chat/completions"
   echo "  Checking model availability on your plan (${#list[@]} probes)..."
-  local tmpd i=0 m resp code body keep=() keybad=""
+  local tmpd i=0 m resp code body keep=() keybad="" reason=""
   tmpd=$(mktemp -d)
-for m in "${full[@]}"; do
+  for m in "${full[@]}"; do
     ( resp=$(curl -s --max-time 12 -X POST "$CHAT" \
         -H "Authorization: Bearer $key" -H "Content-Type: application/json" \
         -H "x-opencode-session: $sid" \
@@ -105,14 +105,15 @@ for m in "${full[@]}"; do
     b=${raw%|}
     m=${b%%|*}
     b=${b#*|}
-    if [[ "$code" == "401" ]]; then
-      if echo "$b" | grep -qiE 'not supported|not available'; then
-        continue   # not on plan
-      fi
-      if echo "$b" | grep -qiE 'invalid api key|missing'; then keybad=1; fi
+    if [[ "$code" == 2* ]]; then
       keep+=("$m")
+    elif [[ "$code" == 4* ]]; then
+      reason=$(grep -oE '"message":"[^"]{0,90}' <<<"$b" | head -1 | sed 's/"message":"//')
+      [[ -z "$reason" ]] && reason="HTTP $code"
+      echo "    - hidden: $m ($reason)"
+      if grep -qiE 'invalid api key|missing' <<<"$b"; then keybad=1; fi
     else
-      keep+=("$m")
+      keep+=("$m")   # transient (rate limit / server) - keep
     fi
   done
   rm -rf "$tmpd"
@@ -121,7 +122,7 @@ for m in "${full[@]}"; do
     echo "  Showing the full catalog instead."
     list=("${full[@]}")
   else
-    [[ -n "$keybad" ]] && echo "  NOTE: some 401s looked like key issues - double-check your API key."
+    [[ -n "$keybad" ]] && echo "  NOTE: some models reported key issues - double-check your API key."
     list=("${keep[@]}")
   fi
 }
