@@ -162,6 +162,8 @@
   <li>Asks for your operator ETH address and runs <code>oxend register</code>.</li>
 </ol>
 
+<div class="note"><strong>RPC providers:</strong> the installer uses <code>https://arbitrum.drpc.org</code> as the primary Arbitrum RPC, with 1RPC and Alchemy as backups. Public endpoints can rate-limit Arbitrum log queries. If you see L2 warnings - or want more reliability - add a backup after setup with <code>nano /etc/oxen/oxen.conf</code> (one <code>l2-provider=https://...</code> line per provider), then <code>systemctl restart oxen-node</code>. Example tested backup: <code>https://arb1.arbitrum.io/rpc</code>.</div>
+
 <h2 id="staking">Staking</h2>
 <div class="card">
   <p><strong>25,000 SESH</strong> to stake a node as a single contributor, or <strong>6,250 SESH</strong> as a multicontributor, plus a small amount of <strong>ETH on Arbitrum One</strong> for gas.</p>

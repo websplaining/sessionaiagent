@@ -47,6 +47,53 @@ run() {
   "$@"
 }
 
+rpc_call() {
+  local url=$1 method=$2 params=${3:-[]}
+  curl -sS --max-time 12 -X POST "$url" -H 'Content-Type: application/json' \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$method\",\"params\":$params}" 2>/dev/null
+}
+
+rpc_chain_ok() {
+  rpc_call "$1" eth_chainId | grep -q '"0xa4b1"'
+}
+
+rpc_logs_ok() {
+  local url=$1 bn lo resp
+  bn=$(rpc_call "$url" eth_blockNumber | grep -oE '0x[0-9a-fA-F]+' | head -1)
+  [[ -n "$bn" ]] || return 1
+  lo=$(printf '0x%x' $(( bn - 500 )))
+  resp=$(rpc_call "$url" eth_getLogs \
+    "[{\"fromBlock\":\"$lo\",\"toBlock\":\"$bn\",\"address\":\"0x0000000000000000000000000000000000000001\"}]")
+  grep -q '"result"' <<<"$resp"
+}
+
+probe_rpcs() {
+  local u issue=0
+  say "Checking Arbitrum RPC providers..."
+  for u in "$RPC_PRIMARY" "${RPC_BACKUPS[@]}"; do
+    if rpc_chain_ok "$u"; then
+      if rpc_logs_ok "$u"; then
+        ok "  $u (Arbitrum One, log queries OK)"
+      else
+        warn "  $u (Arbitrum One, but rate-limited for log queries)"
+        issue=1
+      fi
+    else
+      warn "  $u (not responding on Arbitrum One)"
+      issue=1
+    fi
+  done
+  if (( issue )); then
+    echo ""
+    say "Public RPCs often rate-limit Arbitrum log queries. If you see L2 warnings,"
+    say "add a reliable backup per node after setup:"
+    say "  nano /etc/oxen/node-01.conf   # one l2-provider=https://... per line"
+    say "  systemctl restart oxen-nodes.target"
+    say "Example tested backup: https://arb1.arbitrum.io/rpc"
+  fi
+  echo ""
+}
+
 apt_wait() {
   local f
   for f in /var/lib/apt/lists/lock /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock; do
@@ -58,13 +105,16 @@ nn_of() { printf "%02d" "$1"; }
 node_conf() { echo "/etc/oxen/node-$(nn_of "$1").conf"; }
 
 node_status() {
-  oxend --config="$(node_conf "$1")" status 2>/dev/null || true
+  timeout 25 oxend --config="$(node_conf "$1")" status 2>&1 || true
 }
 
 is_synced() {
   local out
   out=$(node_status "$1")
-  grep -qiE 'up to date|[Ss]ynced' <<<"$out" || grep -qE '\((99\.9[0-9]*|100(\.0*)?)%\)' <<<"$out"
+  grep -qiE 'up to date|[Ss]ynced' <<<"$out" && return 0
+  grep -qE '\((99\.9[0-9]*|100(\.0*)?)%\)' <<<"$out" && return 0
+  grep -qE 'Height: [0-9]+ ' <<<"$out" && ! grep -qi 'syncing' <<<"$out" && return 0
+  return 1
 }
 
 banner() {
@@ -210,6 +260,8 @@ DEBIAN_FRONTEND=noninteractive apt-get update -qq || die "apt update failed afte
 ok "Repository added."
 echo ""
 
+probe_rpcs
+
 # ── install multi-SN package ──────────────────────────────────────
 
 say "Installing Session node packages (oxen-multi-sn)..."
@@ -306,7 +358,7 @@ while (( SECONDS - start < 5400 )); do
     printf "\r  %-70s\n" "All $COUNT node(s) synced."
     break
   fi
-  h=$(grep -oE 'Height: [0-9]+/[0-9]+' <<<"$(node_status 1)" | head -1)
+  h=$(grep -oE 'Height: [0-9]+(/[0-9]+)?' <<<"$(node_status 1)" | head -1)
   last="synced $done_n/$COUNT  ${h:-}"
   printf "\r  %-70s" "$last"
   sleep 30
@@ -319,6 +371,7 @@ if (( done_n != COUNT )); then
     nn=$(nn_of "$i")
     echo "  node $nn:"
     node_status "$i" | sed -n '1,3p' | sed 's/^/    /'
+    journalctl -u "oxen-node@$nn" -n 5 --no-pager 2>/dev/null | sed 's/^/    /'
   done
   die "Check progress with: session-node-status   (then re-run this script)"
 fi
@@ -331,18 +384,18 @@ printf "  %-5s %-8s %-12s %-10s %-10s %s\n" "NODE" "SYNCED" "STORAGE" "LOKINET" 
 for i in $(seq 1 "$COUNT"); do
   nn=$(nn_of "$i")
   out=$(node_status "$i")
-  synced=$([[ "$out" =~ (up\ to\ date|[Ss]ynced) ]] && echo yes || echo no)
+  if is_synced "$i"; then synced=yes; else synced=no; fi
   pings=$(grep -oE 'last pings:.*' <<<"$out" | head -1)
   storage=no; lokinet=no; router=no
   if [[ -n "$pings" ]]; then
-    grep -qi '(storage)' <<<"$pings" && storage=yes
-    grep -qi '(lokinet)' <<<"$pings" && lokinet=yes
-    grep -qi '(session router)' <<<"$pings" && router=yes
+    grep -qiE '\(ss\)|\(storage\)' <<<"$pings" && storage=yes
+    grep -qiE '\(ln\)|\(lokinet\)' <<<"$pings" && lokinet=yes
+    grep -qiE '\(sr\)|\(session router\)' <<<"$pings" && router=yes
   fi
   printf "  %-5s %-8s %-12s %-10s %-10s %s\n" "$nn" "$synced" "$storage" "$lokinet" "$router" "${pings:-not registered yet}"
 done
 echo ""
-say "Pings only appear after a node is registered and staked."
+say "Pings appear once the node's storage, router and lokinet are up (a few minutes)."
 echo ""
 
 # ── status helper ─────────────────────────────────────────────────
@@ -358,12 +411,15 @@ fi
 printf "%-5s %-18s %-8s %s\n" "NODE" "HEIGHT" "SYNCED" "LAST PINGS"
 for c in "${confs[@]}"; do
   nn=${c/*node-/}; nn=${nn%.conf}
-  out=$(oxend --config="$c" status 2>/dev/null)
-  h=$(grep -oE 'Height: [0-9]+/[0-9]+' <<<"$out" | head -1 | sed 's/Height: //')
-  if grep -qiE 'up to date|[Ss]ynced' <<<"$out" || grep -qE '\((99\.9[0-9]*|100(\.0*)?)%\)' <<<"$out"; then
+  out=$(timeout 25 oxend --config="$c" status 2>&1)
+  h=$(grep -oE 'Height: [0-9]+(/[0-9]+)?' <<<"$out" | head -1 | sed 's/Height: //')
+  s=no
+  if grep -qiE 'up to date|[Ss]ynced' <<<"$out"; then
     s=yes
-  else
-    s=no
+  elif grep -qE '\((99\.9[0-9]*|100(\.0*)?)%\)' <<<"$out"; then
+    s=yes
+  elif grep -qE 'Height: [0-9]+ ' <<<"$out" && ! grep -qi 'syncing' <<<"$out"; then
+    s=yes
   fi
   p=$(grep -oE 'last pings:.*' <<<"$out" | head -1 | sed 's/last pings: //')
   printf "%-5s %-18s %-8s %s\n" "$nn" "${h:-?}" "$s" "${p:-not registered yet}"
@@ -379,6 +435,11 @@ echo "  Backup Arbitrum RPC providers"
 echo "  -----------------------------"
 say "Every node currently uses: $RPC_PRIMARY"
 for u in "${RPC_BACKUPS[@]}"; do say "                     backup: $u"; done
+say "Public RPCs often rate-limit Arbitrum log queries. You can add or change"
+say "providers per node at any time:"
+say "  nano /etc/oxen/node-01.conf   # one l2-provider=https://... per line"
+say "  systemctl restart oxen-nodes.target"
+say "Example tested backup: https://arb1.arbitrum.io/rpc"
 echo ""
 read -r -p "  Add more backup RPC URLs to all nodes now? [y/N]: " ADDRPC </dev/tty
 if [[ "$ADDRPC" =~ ^[Yy] ]]; then
@@ -386,9 +447,7 @@ if [[ "$ADDRPC" =~ ^[Yy] ]]; then
   added=0
   for u in ${URLS//,/ }; do
     [[ "$u" =~ ^https?:// ]] || { warn "  Skipping invalid URL: $u"; continue; }
-    resp=$(curl -sS --max-time 10 -X POST "$u" -H 'Content-Type: application/json' \
-      -d '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' 2>/dev/null || true)
-    if ! grep -q '"0xa4b1"' <<<"$resp"; then
+    if ! rpc_chain_ok "$u"; then
       warn "  $u did not report Arbitrum One (0xa4b1) - skipping."
       continue
     fi

@@ -39,6 +39,53 @@ run() {
   "$@"
 }
 
+rpc_call() {
+  local url=$1 method=$2 params=${3:-[]}
+  curl -sS --max-time 12 -X POST "$url" -H 'Content-Type: application/json' \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$method\",\"params\":$params}" 2>/dev/null
+}
+
+rpc_chain_ok() {
+  rpc_call "$1" eth_chainId | grep -q '"0xa4b1"'
+}
+
+rpc_logs_ok() {
+  local url=$1 bn lo resp
+  bn=$(rpc_call "$url" eth_blockNumber | grep -oE '0x[0-9a-fA-F]+' | head -1)
+  [[ -n "$bn" ]] || return 1
+  lo=$(printf '0x%x' $(( bn - 500 )))
+  resp=$(rpc_call "$url" eth_getLogs \
+    "[{\"fromBlock\":\"$lo\",\"toBlock\":\"$bn\",\"address\":\"0x0000000000000000000000000000000000000001\"}]")
+  grep -q '"result"' <<<"$resp"
+}
+
+probe_rpcs() {
+  local u issue=0
+  say "Checking Arbitrum RPC providers..."
+  for u in "$RPC_PRIMARY" "${RPC_BACKUPS[@]}"; do
+    if rpc_chain_ok "$u"; then
+      if rpc_logs_ok "$u"; then
+        ok "  $u (Arbitrum One, log queries OK)"
+      else
+        warn "  $u (Arbitrum One, but rate-limited for log queries)"
+        issue=1
+      fi
+    else
+      warn "  $u (not responding on Arbitrum One)"
+      issue=1
+    fi
+  done
+  if (( issue )); then
+    echo ""
+    say "Public RPCs often rate-limit Arbitrum log queries. If you see L2 warnings,"
+    say "add a reliable backup after setup:"
+    say "  nano /etc/oxen/oxen.conf    # one l2-provider=https://... per line"
+    say "  systemctl restart oxen-node"
+    say "Example tested backup: https://arb1.arbitrum.io/rpc"
+  fi
+  echo ""
+}
+
 apt_wait() {
   local f
   for f in /var/lib/apt/lists/lock /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock; do
@@ -160,6 +207,8 @@ DEBIAN_FRONTEND=noninteractive apt-get update -qq || die "apt update failed afte
 ok "Repository added."
 echo ""
 
+probe_rpcs
+
 # ── install ───────────────────────────────────────────────────────
 
 say "Installing the Session Node packages..."
@@ -198,7 +247,7 @@ ok "oxen-node is running."
 echo ""
 
 say "Initial status:"
-oxend status 2>&1 | sed 's/^/  /' || true
+timeout 25 oxend status 2>&1 | sed 's/^/  /' || true
 echo ""
 
 # ── pruned chain ──────────────────────────────────────────────────
@@ -213,16 +262,33 @@ echo ""
 
 # ── sync ──────────────────────────────────────────────────────────
 
+status_out() { timeout 25 oxend status 2>&1 || true; }
+
+is_synced_out() {
+  local out=$1
+  grep -qiE 'up to date|[Ss]ynced' <<<"$out" && return 0
+  grep -qE '\((100\.0+|[0-9]{2}\.9[0-9]?)%\)' <<<"$out" && return 0
+  grep -qE 'Height: [0-9]+ ' <<<"$out" && ! grep -qi 'syncing' <<<"$out" && return 0
+  return 1
+}
+
 wait_for_sync() {
-  local start=$SECONDS out line
+  local start=$SECONDS out line ts
   while (( SECONDS - start < 5400 )); do
-    out=$(oxend status 2>/dev/null || true)
-    if grep -qiE 'up to date|[Ss]ynced' <<<"$out" || grep -qE '\((100\.0|99\.9[0-9]?)%\)' <<<"$out"; then
+    out=$(status_out)
+    if is_synced_out "$out"; then
       echo "$out"
       return 0
     fi
-    line=$(grep -oE 'Height: [0-9]+/[0-9]+ \([^)]*\)' <<<"$out" | head -1)
-    printf "\r  Syncing... %s          " "${line:-waiting for node}"
+    ts=$(date -u +%H:%M:%S)
+    line=$(grep -oE 'Height: [0-9]+(/[0-9]+)? \([^)]*\)' <<<"$out" | head -1)
+    if [[ -n "$line" ]]; then
+      printf "\r  [%s] syncing %s   " "$ts" "$line"
+    elif [[ -z "$out" ]]; then
+      printf "\r  [%s] waiting for the daemon (loading database)...   " "$ts"
+    else
+      printf "\r  [%s] daemon starting...   " "$ts"
+    fi
     sleep 30
   done
   echo ""
@@ -236,7 +302,9 @@ if sync_out=$(wait_for_sync); then
   printf "\r  %-70s\n" "Synced."
   ok "Node is synced."
 else
-  warn "Still syncing after 90 minutes."
+  warn "Still not synced after 90 minutes."
+  warn "Last node log lines:"
+  journalctl -u oxen-node -n 15 --no-pager 2>/dev/null | sed 's/^/    /'
   warn "Check progress with:  oxend status"
   warn "Once synced, continue with:  oxend register <your-operator-ETH-address>"
   exit 1
@@ -251,24 +319,30 @@ echo ""
 
 pings=$(grep -oE 'last pings:.*' <<<"$sync_out" | head -1)
 if [[ -n "$pings" ]]; then
-  for svc in storage lokinet 'session router'; do
-    if grep -qi "($svc)" <<<"$pings"; then
-      ok "  $svc: pinging"
+  check_ping() {
+    local label=$1 pat=$2
+    if grep -qiE "$pat" <<<"$pings"; then
+      ok "  $label: pinging"
     else
-      warn "  $svc: no ping seen yet"
+      warn "  $label: no ping seen yet"
     fi
-  done
+  }
+  check_ping "storage server" '\(ss\)|\(storage\)'
+  check_ping "session router" '\(sr\)|\(session router\)'
+  check_ping "lokinet" '\(ln\)|\(lokinet\)'
 else
-  warn "Network pings appear once the node is registered and staked."
-  warn "After staking, check again with:  oxend status"
+  warn "Pings are not listed yet - the components may still be starting."
+  warn "Check again in a few minutes with:  oxend status"
 fi
 echo ""
 
 # ── optional extra RPC providers ──────────────────────────────────
 
 say "Backup Arbitrum RPC providers"
-say "You can add more backup providers before registering. Each goes on its own line:"
-say "  l2-provider=https://your-arbitrum-rpc"
+say "Public RPCs often rate-limit Arbitrum log queries. For reliability, add a provider you trust."
+say "  nano /etc/oxen/oxen.conf      # one l2-provider=https://... per line"
+say "  systemctl restart oxen-node"
+say "Example tested backup: https://arb1.arbitrum.io/rpc"
 echo ""
 read -r -p "  Edit $OXEN_CONF in nano now? [y/N]: " EDIT </dev/tty
 if [[ "$EDIT" =~ ^[Yy] ]]; then

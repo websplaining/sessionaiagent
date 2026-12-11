@@ -168,6 +168,8 @@
   <li>Installs <code>session-node-status</code> - one table for all nodes.</li>
 </ol>
 
+<div class="note"><strong>RPC providers:</strong> every node uses <code>https://arbitrum.drpc.org</code> as the primary Arbitrum RPC, with 1RPC and Alchemy as backups. Public endpoints can rate-limit Arbitrum log queries. If you see L2 warnings - or want more reliability - add a backup per node with <code>nano /etc/oxen/node-01.conf</code> (one <code>l2-provider=https://...</code> line per provider), then <code>systemctl restart oxen-nodes.target</code>. Example tested backup: <code>https://arb1.arbitrum.io/rpc</code>.</div>
+
 <h2 id="staking">Staking</h2>
 <div class="card">
   <p>Each node needs <strong>25,000 SESH</strong> (single contributor) or <strong>6,250 SESH</strong> (multicontributor), plus a small amount of <strong>ETH on Arbitrum One</strong> for gas.</p>
