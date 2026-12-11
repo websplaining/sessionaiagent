@@ -89,9 +89,19 @@
     footer { text-align:center; padding:1.5rem 0; margin-top:2rem; border-top:1px solid var(--border);
       display:flex; align-items:center; justify-content:center; gap:1.2rem; flex-wrap:wrap; }
     .footer-logo { height:20px; width:auto; border-radius:3px; object-fit:contain; transition:transform .2s, filter .2s; }
-    .footer-link { font-size:.72rem; color:var(--muted); font-weight:400; }
-    .footer-link:hover { color:var(--accent); text-decoration:none; }
     .footer-logo:hover { transform:scale(1.15); }
+    footer a:nth-child(1) .footer-logo:hover { filter:drop-shadow(0 0 6px #7c3aed); }
+    footer a:nth-child(2) .footer-logo:hover { filter:drop-shadow(0 0 6px #fff); }
+    footer a:nth-child(3) .footer-logo:hover { filter:drop-shadow(0 0 6px #00ffa3); }
+    footer a:nth-child(4) .footer-logo:hover { filter:drop-shadow(0 0 6px #dc2626); }
+    footer a:nth-child(5) .footer-logo:hover { filter:drop-shadow(0 0 6px #3b82f6); }
+    footer a:nth-child(6) .footer-logo:hover { filter:drop-shadow(0 0 6px #f59e0b); }
+    footer a:nth-child(7) .footer-logo:hover { filter:drop-shadow(0 0 6px #00c080); }
+    .footer-logo.node-purple {
+      display:inline-block; width:20px; height:20px; background:#7c3aed;
+      -webkit-mask:url('/session-nodes-logo.png') center/contain no-repeat;
+      mask:url('/session-nodes-logo.png') center/contain no-repeat;
+    }
     .theme-toggle { display:flex; align-items:center; cursor:pointer; user-select:none; }
     .theme-track { width:50px; height:28px; border-radius:14px; background:#0a1a0a; position:relative; transition:background .3s; border:1px solid var(--border); }
     .theme-thumb { position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--accent);
@@ -192,12 +202,13 @@
 <div class="note">Only one node? The <a href="/sn/">single-node installer</a> is simpler. This script builds on the same official packages as the <a href="https://github.com/session-foundation/session-multi-sn">Session Foundation multi-SN tooling</a>.</div>
 
 <footer>
-  <a href="https://docs.getsession.org/contribute-to-the-session-network/running-a-session-node" aria-label="Session Node docs"><img src="/session-logo-opt.png" alt="Docs" class="footer-logo"></a>
-  <a href="https://stake.getsession.org/" aria-label="Staking portal"><img src="/session-nodes-logo.png" alt="Staking" class="footer-logo"></a>
-  <a href="https://github.com/websplaining/multi-sn" aria-label="Source code"><img src="/websplaining-logo.png" alt="Source" class="footer-logo"></a>
-  <a href="/sn/" class="footer-link">Single node</a>
-  <a href="/" class="footer-link">Session AI Agent</a>
-  <a href="https://www.youtube.com/@Websplaining" class="footer-link">YouTube</a>
+  <a href="https://kamatera.sjv.io/c/1245219/3024352/36439" aria-label="Kamatera"><img src="/kamatera.png" alt="Kamatera" class="footer-logo"></a>
+  <a href="https://opencode.ai/go?ref=9Q6GKAZPK6" aria-label="OpenCode Go"><img src="/opencode%20logo.png" alt="OpenCode Go" class="footer-logo"></a>
+  <a href="https://getsession.org" aria-label="Session Messenger"><img src="/session-logo-opt.png" alt="Session" class="footer-logo"></a>
+  <a href="https://openclaw.ai" aria-label="OpenClaw"><img src="/openclaw%20logo.png" alt="OpenClaw" class="footer-logo"></a>
+  <a href="https://hermes-agent.nousresearch.com" aria-label="Hermes Agent"><img src="/hermes-logo-opt.png" alt="Hermes" class="footer-logo"></a>
+  <a href="https://www.youtube.com/@Websplaining" aria-label="Websplaining YouTube"><img src="/websplaining-logo.png" alt="Websplaining" class="footer-logo"></a>
+  <a href="/sn/" aria-label="Session Node"><span class="footer-logo node-purple"></span></a>
 </footer>
 
 </div>
