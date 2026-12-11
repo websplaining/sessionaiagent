@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Session Node - One-Command VPS Setup</title>
+  <meta name="description" content="Run a Session service node on your VPS with one command. Auto-detects your IP, configures Arbitrum RPC providers, downloads the pruned blockchain, syncs, and walks you through registration.">
+  <meta name="keywords" content="session node, session service node, session staking, sesh, arbitrum, one command vps setup">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://sessionaiagent.com/sn/">
+  <meta property="og:title" content="Session Node - One-Command VPS Setup">
+  <meta property="og:description" content="Install, sync and register a Session service node with one command.">
+  <meta property="og:url" content="https://sessionaiagent.com/sn/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://sessionaiagent.com/og-image.png">
+  <meta property="og:site_name" content="Session AI Agent">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="/favicon-64.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#0a0a0a; --surface:#0f0f0f; --border:#1f3a1f;
+      --text:#c0d0c0; --muted:#5a7a5a;
+      --accent:#00ffa3; --code-bg:#0d120d;
+      --note-bg:#0d120d; --note-border:#00ffa3;
+      --btn-bg:#151f15; --btn-hover:#1f2f1f;
+      --glow:0 0 8px #00ffa380;
+    }
+    .light {
+      --bg:#f5faf5; --surface:#fff; --border:#d0e0d0;
+      --text:#1a2a1a; --muted:#5a7a5a;
+      --accent:#00a86b; --code-bg:#eef5ee;
+      --note-bg:#eaf5ea; --note-border:#00a86b;
+      --btn-bg:#dce8dc; --btn-hover:#ccdccc;
+      --glow:none;
+    }
+    body { font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background:var(--bg); color:var(--text); line-height:1.8; min-height:100vh; }
+    .scanline { position:fixed; top:0; left:0; right:0; bottom:0; pointer-events:none; z-index:999;
+      background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,163,.015) 2px,rgba(0,255,163,.015) 4px); }
+    .container { max-width:760px; margin:0 auto; padding:1rem 1.5rem 2.5rem; position:relative; }
+    nav { position:sticky; top:0; z-index:100; background:var(--bg); border-bottom:1px solid var(--border);
+      padding:.5rem 1.5rem; margin-bottom:2rem; display:flex; align-items:center; justify-content:space-between; backdrop-filter:blur(8px); }
+    .nav-brand { font-weight:700; color:var(--accent); font-size:.95rem; letter-spacing:1px; display:flex; align-items:center; gap:6px; }
+    .nav-brand:hover { text-decoration:none; color:var(--accent); }
+    .nav-logo { width:24px; height:24px; border-radius:50%; object-fit:cover; filter:drop-shadow(0 0 4px var(--accent)); }
+    .nav-links { display:flex; align-items:center; gap:1rem; font-size:.8rem; }
+    .nav-links a { color:var(--muted); font-weight:400; }
+    .nav-links a:hover { color:var(--accent); text-decoration:none; }
+    header { text-align:center; margin-bottom:2.5rem; }
+    .logo { display:inline-flex; align-items:center; gap:12px; margin-bottom:1rem; }
+    .logo-img { width:48px; height:48px; border-radius:50%; object-fit:cover; filter:drop-shadow(0 0 6px var(--accent)); }
+    .logo-text { font-size:1.6rem; font-weight:700; line-height:1.2; letter-spacing:1px; }
+    .logo-text .accent { color:var(--accent); text-shadow:var(--glow); }
+    .subtitle { font-size:.9rem; color:var(--accent); max-width:560px; margin:0 auto; text-shadow:0 0 6px rgba(0,255,163,.3); }
+    h2 { font-size:1rem; color:var(--accent); margin:2rem 0 .6rem; display:flex; align-items:center; gap:8px;
+      text-transform:uppercase; letter-spacing:2px; scroll-margin-top:60px; }
+    h2::before { content:'> '; opacity:.6; }
+    h2::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--accent),transparent); }
+    p { margin-bottom:.6rem; }
+    ul, ol { padding-left:1.4rem; margin-bottom:.6rem; }
+    li { padding:3px 0; }
+    .code { position:relative; margin:.5rem 0; }
+    .code pre { background:var(--code-bg); border:1px solid var(--border); border-radius:4px;
+      padding:.75rem 2.6rem .75rem 1rem; overflow-x:auto; font-family:'Courier New', Consolas, monospace; font-size:.85rem; line-height:1.7; }
+    .code .c { color:var(--muted); }
+    .code .p { color:var(--accent); user-select:none; }
+    .copy-btn { position:absolute; top:6px; right:6px; z-index:1; height:24px; padding:2px 6px; background:var(--btn-bg);
+      border:1px solid var(--border); border-radius:3px; cursor:pointer; opacity:0; display:flex; align-items:center; gap:4px;
+      font-family:inherit; font-size:.68rem; color:var(--muted); transition:opacity .15s; }
+    .code:hover .copy-btn { opacity:1; }
+    .copy-btn svg { width:12px; height:12px; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    .copy-btn:hover { background:var(--btn-hover); color:var(--accent); border-color:var(--accent); }
+    .copy-btn:hover svg { stroke:var(--accent); }
+    .copy-btn.copied { background:#0a1e0a; color:var(--accent); border-color:var(--accent); }
+    .copy-btn.copied svg { stroke:var(--accent); }
+    a { color:var(--accent); text-decoration:none; font-weight:600; }
+    a:hover { text-decoration:underline; }
+    .note { background:var(--note-bg); border-left:3px solid var(--note-border); padding:.6rem .8rem;
+      border-radius:4px; margin:.8rem 0; font-size:.82rem; }
+    .note code, p code, li code { background:var(--btn-bg); padding:.1rem .3rem; border-radius:3px; font-size:.8rem; }
+    .video-wrap { position:relative; aspect-ratio:16/9; max-width:720px; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:#000; }
+    .video-wrap iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+    .specs { width:100%; border-collapse:collapse; font-size:.82rem; margin:.4rem 0; }
+    .specs th, .specs td { border:1px solid var(--border); padding:.4rem .6rem; text-align:left; }
+    .specs th { color:var(--accent); font-weight:600; white-space:nowrap; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:.9rem 1.1rem; margin:1rem 0; font-size:.85rem; }
+    footer { text-align:center; padding:1.5rem 0; margin-top:2rem; border-top:1px solid var(--border);
+      display:flex; align-items:center; justify-content:center; gap:1.2rem; flex-wrap:wrap; }
+    .footer-logo { height:20px; width:auto; border-radius:3px; object-fit:contain; transition:transform .2s, filter .2s; }
+    .footer-link { font-size:.72rem; color:var(--muted); font-weight:400; }
+    .footer-link:hover { color:var(--accent); text-decoration:none; }
+    .footer-logo:hover { transform:scale(1.15); }
+    .theme-toggle { display:flex; align-items:center; cursor:pointer; user-select:none; }
+    .theme-track { width:50px; height:28px; border-radius:14px; background:#0a1a0a; position:relative; transition:background .3s; border:1px solid var(--border); }
+    .theme-thumb { position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--accent);
+      transition:transform .3s; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .theme-thumb svg { width:12px; height:12px; fill:#0d1a0d; }
+    .theme-toggle.light .theme-track { background:#1a2a1a; border-color:var(--accent); }
+    .theme-toggle.light .theme-thumb { transform:translateX(22px); }
+    @media (max-width:640px) {
+      .container { padding:1rem .8rem; }
+      nav { padding:.4rem .8rem; }
+      .nav-brand { font-size:.85rem; }
+      .nav-links { gap:.6rem; font-size:.7rem; }
+      .code pre { font-size:.74rem; padding:.55rem 2rem .55rem .6rem; }
+      .logo-img { width:36px; height:36px; }
+      .logo-text { font-size:1.3rem; }
+      .subtitle { font-size:.8rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="scanline"></div>
+<nav>
+  <a href="/" class="nav-brand"><img src="/session-logo-opt.png" alt="S" class="nav-logo"><span>Session Node</span></a>
+  <div class="nav-links">
+    <a href="#setup">Setup</a>
+    <a href="#how">How</a>
+    <a href="#staking">Staking</a>
+    <a href="/multi-sn/">Multi-node</a>
+    <div class="theme-toggle" id="themeToggle" onclick="toggleTheme()" role="switch" aria-checked="false">
+      <span class="theme-track"><span class="theme-thumb"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span></span>
+    </div>
+  </div>
+</nav>
+<div class="container">
+
+<header>
+  <div class="logo">
+    <img src="/session-logo-opt.png" alt="Session" class="logo-img">
+    <div class="logo-text"><span class="accent">[ Session Node ]</span></div>
+  </div>
+  <p class="subtitle">Run a Session service node on your VPS with one command.</p>
+</header>
+
+<h2 id="setup">Setup</h2>
+<p>Fresh VPS, root shell. The script installs everything, configures it, downloads the pruned blockchain and waits for sync - then asks for your operator address so you can register.</p>
+
+<div class="code"><pre><span class="p">#</span> curl -sL https://sessionaiagent.com/sn/setup.sh | bash</pre></div>
+
+<div class="note">Run it as <code>root</code> in an SSH session. It is safe to re-run: an existing install is left in place and the script picks up where it left off.</div>
+
+<h2 id="requirements">Requirements</h2>
+<table class="specs">
+  <tr><th>OS</th><td>Ubuntu 22.04+ (latest LTS recommended) or Debian 11+</td></tr>
+  <tr><th>CPU / RAM</th><td>1 vCPU, 4 GB RAM (docs recommend 4-8 GB)</td></tr>
+  <tr><th>Storage</th><td>~20 GB SSD. The pruned chain is about 1.5 GB today - 20 GB leaves plenty of headroom.</td></tr>
+  <tr><th>Bandwidth</th><td>100 Mbps or faster</td></tr>
+</table>
+
+<h2 id="how">What the script does</h2>
+<ol>
+  <li>Updates the OS and opens the node ports in <code>ufw</code> (remember your provider firewall too).</li>
+  <li>Adds the official Session apt repository.</li>
+  <li>Detects your public IPv4 automatically.</li>
+  <li>Configures Arbitrum One RPC providers: dRPC as primary, plus 1RPC and Alchemy as backups.</li>
+  <li>Installs the Session Node packages (oxend, storage server, Lokinet router, Session router).</li>
+  <li>Downloads the pruned blockchain and waits for the node to sync.</li>
+  <li>Checks storage, Lokinet and Session router status.</li>
+  <li>Lets you add more backup RPC providers before registering.</li>
+  <li>Asks for your operator ETH address and runs <code>oxend register</code>.</li>
+</ol>
+
+<h2 id="staking">Staking</h2>
+<div class="card">
+  <p><strong>25,000 SESH</strong> to stake a node as a single contributor, or <strong>6,250 SESH</strong> as a multicontributor, plus a small amount of <strong>ETH on Arbitrum One</strong> for gas.</p>
+  <p>After the script registers your node, finish on the staking portal: open <a href="https://stake.getsession.org/">stake.getsession.org</a> &rarr; <em>Your Prepared Registrations</em> &rarr; stake. The node appears on the network in about 9-12 minutes.</p>
+</div>
+<div class="note">Back up your node keys after setup - <code>oxen-sn-keys show /var/lib/oxen/key_ed25519</code> and <code>oxen-sn-keys show /var/lib/oxen/key_bls</code>. Anyone with these controls the node. Keep them secret.</div>
+
+<h2 id="video">Video</h2>
+<div class="video-wrap">
+  <iframe src="https://www.youtube-nocookie.com/embed/cjluIwzUS74" title="How to set up a Session Node" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+</div>
+
+<h2 id="after">After setup</h2>
+<div class="code"><pre><span class="p">$</span> oxend status</pre></div>
+<div class="code"><pre><span class="p">$</span> journalctl -u oxen-node -f</pre></div>
+<div class="code"><pre><span class="p">$</span> systemctl restart oxen-node</pre></div>
+
+<div class="note">Running more than one node? Use the <a href="/multi-sn/">multi-node installer</a> - it checks your hardware and caps the number of nodes to what the VPS can safely run.</div>
+
+<footer>
+  <a href="https://docs.getsession.org/contribute-to-the-session-network/running-a-session-node" aria-label="Session Node docs"><img src="/session-logo-opt.png" alt="Docs" class="footer-logo"></a>
+  <a href="https://stake.getsession.org/" aria-label="Staking portal"><img src="/session-nodes-logo.png" alt="Staking" class="footer-logo"></a>
+  <a href="https://github.com/websplaining/sn" aria-label="Source code"><img src="/websplaining-logo.png" alt="Source" class="footer-logo"></a>
+  <a href="/multi-sn/" class="footer-link">Multi-node</a>
+  <a href="/" class="footer-link">Session AI Agent</a>
+  <a href="https://www.youtube.com/@Websplaining" class="footer-link">YouTube</a>
+</footer>
+
+</div>
+<script>
+const S_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><g stroke="#0d1a0d" stroke-width="2" stroke-linecap="round"><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></g></svg>'
+const M_ICON = '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+;(function() {
+  const d = document.documentElement, t = document.getElementById('themeToggle')
+  const thumb = t.querySelector('.theme-thumb'), isLight = localStorage.theme === 'light'
+  if (isLight) { d.classList.add('light'); t.classList.add('light') }
+  thumb.innerHTML = isLight ? S_ICON : M_ICON
+  t.setAttribute('aria-checked', isLight)
+})()
+function toggleTheme() {
+  const d = document.documentElement, t = document.getElementById('themeToggle')
+  const thumb = t.querySelector('.theme-thumb')
+  d.classList.toggle('light'); t.classList.toggle('light')
+  const isLight = d.classList.contains('light')
+  localStorage.theme = isLight ? 'light' : 'dark'
+  thumb.innerHTML = isLight ? S_ICON : M_ICON
+  t.setAttribute('aria-checked', isLight)
+}
+const COPY = {
+  icon: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>',
+  ok: '<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'
+}
+document.querySelectorAll('.code').forEach(el => {
+  const btn = document.createElement('button')
+  btn.className = 'copy-btn'; btn.innerHTML = COPY.icon + ' Copy'
+  const clone = el.cloneNode(true)
+  clone.querySelector('.copy-btn')?.remove()
+  const text = clone.textContent.replace(/^[$#]\s*/, '').trim()
+  btn.addEventListener('click', () => {
+    const ta = document.createElement('textarea')
+    ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'
+    document.body.appendChild(ta); ta.select()
+    try { document.execCommand('copy') } catch { navigator.clipboard.writeText(text).catch(() => {}) }
+    document.body.removeChild(ta)
+    btn.classList.add('copied'); btn.innerHTML = COPY.ok + ' Copied'
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = COPY.icon + ' Copy' }, 1500)
+  })
+  el.appendChild(btn)
+})
+</script>
+</body>
+</html>
